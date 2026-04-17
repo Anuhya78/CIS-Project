@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CLOUDVERSE | Multi-Cloud Simulation</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #04050a;
+            --cyan: #00f5ff;
+            --violet: #9b5de5;
+            --amber: #f4a261;
+            --aws: #ff9900;
+            --azure: #0089d6;
+            --gcp: #34a853;
+            --oracle: #f80000;
+            --glass-bg: rgba(20, 25, 40, 0.4);
+            --glass-border: rgba(0, 245, 255, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: #ffffff;
+            font-family: 'Space Mono', monospace;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        h1, h2, h3, h4, h5, .orbitron {
+            font-family: 'Orbitron', sans-serif;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* --- Starfield --- */
+        #starfield {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        /* --- Glassmorphism Utilities --- */
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+            border-radius: 12px;
+        }
+
+        /* --- Animations --- */
+        @keyframes pulseGlow {
+            0%, 100% { text-shadow: 0 0 10px var(--cyan), 0 0 20px var(--cyan), 0 0 30px var(--cyan); }
+            50% { text-shadow: 0 0 20px var(--cyan), 0 0 40px var(--cyan), 0 0 60px var(--cyan); }
+        }
+
+        @keyframes floatUp {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        /* --- Global Layout --- */
+        .page {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            opacity: 0;
+            pointer-events: none;
+            transition: transform 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55), opacity 0.8s;
+            transform: translateY(-100vh); /* Start above */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding-top: 80px; /* Space for nav */
+            flex-direction: column;
+        }
+
+        .page.active {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
+
+        .page.fly-up {
+            transform: translateY(-100vh);
+            opacity: 0;
+        }
+
+        /* SPECIAL LOGIN PAGE FIX - centered without padding */
+        #page-login {
+            padding-top: 0;
+        }
+
+        /* --- Navbar --- */
+        nav {
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            height: 70px;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 40px;
+            background: rgba(4, 5, 10, 0.8);
+            border-bottom: 1px solid var(--glass-border);
+            transition: all 0.5s;
+            transform: translateY(-100%);
+        }
+        nav.visible {
+            transform: translateY(0);
+        }
+
+        .nav-logo {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 24px;
+            font-weight: 900;
+            color: var(--cyan);
+            text-shadow: 0 0 10px var(--cyan);
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 30px;
+        }
+
+        .nav-links a {
+            color: #ccc;
+            text-decoration: none;
+            font-size: 14px;
+            letter-spacing: 1px;
+            transition: 0.3s;
+            position: relative;
+        }
+        .nav-links a:hover, .nav-links a.current {
+            color: var(--cyan);
+            text-shadow: 0 0 8px var(--cyan);
+        }
+        .live-badge {
+            display: inline-block;
+            background: rgba(52, 168, 83, 0.2);
+            color: var(--gcp);
+            border: 1px solid var(--gcp);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            box-shadow: 0 0 10px rgba(52, 168, 83, 0.5);
+            animation: blink 2s infinite;
+        }
+        @keyframes blink { 50% { opacity: 0.5; box-shadow: 0 0 2px var(--gcp); } }
+
+        /* --- Page 1: Login --- */
+        .login-card {
+            width: 400px;
+            padding: 50px 40px;
+            text-align: center;
+            position: relative;
+            z-index: 10;
+        }
+        .login-title {
+            color: var(--cyan);
+            font-size: 36px;
+            margin-bottom: 5px;
+            animation: pulseGlow 4s infinite alternate;
+        }
+        .login-tagline {
+            font-size: 12px;
+            color: #aaa;
+            margin-bottom: 40px;
+        }
+        .input-group {
+            margin-bottom: 25px;
+            position: relative;
+        }
+        .input-group input {
+            width: 100%;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid rgba(255,255,255,0.2);
+            padding: 12px 10px;
+            color: #fff;
+            font-family: 'Space Mono', monospace;
+            font-size: 16px;
+            transition: 0.3s;
+            outline: none;
+        }
+        .input-group input:focus {
+            border-bottom: 2px solid var(--cyan);
+            box-shadow: 0 2px 10px rgba(0, 245, 255, 0.2);
+        }
+        .login-submit {
+            width: 100%;
+            background: rgba(0, 245, 255, 0.1);
+            border: 1px solid var(--cyan);
+            color: var(--cyan);
+            padding: 15px;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: bold;
+            font-size: 18px;
+            letter-spacing: 2px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 0 15px rgba(0, 245, 255, 0.3);
+            margin-top: 10px;
+        }
+        .login-submit:hover {
+            background: var(--cyan);
+            color: var(--bg);
+            box-shadow: 0 0 25px var(--cyan);
+            transform: translateY(-4px);
+        }
+        .login-links {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            font-size: 12px;
+        }
+        .login-links a { color: #888; text-decoration: none; transition: 0.3s;}
+        .login-links a:hover { color: #fff; }
+
+        .orbital-icons {
+            position: absolute;
+            top: 50%; left: 50%;
+            width: 500px; height: 500px;
+            transform: translate(-50%, -50%);
+            z-index: 1;
+            pointer-events: none;
+            animation: orbitContainer 20s linear infinite;
+        }
+        @keyframes orbitContainer { 100% { transform: translate(-50%, -50%) rotate(360deg); } }
+        .orbital-icon {
+            position: absolute;
+            width: 40px; height: 40px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 10px; font-weight: bold;
+            animation: orbitalIcon 20s linear infinite reverse;
+        }
+        @keyframes orbitalIcon { 100% { transform: rotate(360deg); } }
+        .oi-aws { top: 0; left: 230px; background: rgba(255, 153, 0, 0.2); border: 1px solid var(--aws); color: var(--aws); box-shadow: 0 0 15px var(--aws); }
+        .oi-azure { bottom: 0; left: 230px; background: rgba(0, 137, 214, 0.2); border: 1px solid var(--azure); color: var(--azure); box-shadow: 0 0 15px var(--azure); }
+        .oi-gcp { top: 230px; left: 0; background: rgba(52, 168, 83, 0.2); border: 1px solid var(--gcp); color: var(--gcp); box-shadow: 0 0 15px var(--gcp); }
+        .oi-oracle { top: 230px; right: 0; background: rgba(248, 0, 0, 0.2); border: 1px solid var(--oracle); color: var(--oracle); box-shadow: 0 0 15px var(--oracle); }
+
+
+        /* --- Shared Orbs Layer (Dashboard & Controls) --- */
+        #layer-orbs {
+            position: fixed;
+            inset: 0;
+            z-index: 5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            transform: scale(0.8) translateY(100px);
+        }
+        #layer-orbs.active {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+        .orb-system {
+            position: relative;
+            width: 800px;
+            height: 600px;
+        }
+        .core-nucleus {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 100px; height: 100px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(0, 245, 255, 0.05);
+            border: 2px solid var(--cyan);
+            box-shadow: 0 0 40px rgba(0, 245, 255, 0.4), inset 0 0 20px rgba(0, 245, 255, 0.2);
+            color: var(--cyan);
+            font-family: 'Orbitron'; font-weight: bold; font-size: 18px;
+            z-index: 10;
+        }
+        .orb-wrapper { position: absolute; transition: transform 0.4s ease-out; }
+        .orb-inner {
+            width: 140px; height: 140px;
+            border-radius: 50%;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            transition: 0.3s;
+            cursor: crosshair;
+            pointer-events: auto;
+        }
+        .orb-inner:hover { transform: scale(1.15); z-index: 20; }
+        .orb-inner h3 { font-size: 16px; margin-bottom: 5px; }
+        .orb-inner p { font-size: 10px; opacity: 0.8; }
+        
+        .ow-aws { top: 15%; left: 15%; animation: floatUp 6s ease-in-out infinite; }
+        .oi-aws-inner { border: 2px solid var(--aws); background: rgba(255,153,0,0.1); color: var(--aws); box-shadow: 0 0 30px rgba(255,153,0,0.3); }
+        
+        .ow-azure { top: 15%; right: 15%; animation: floatUp 8s ease-in-out infinite 1s; }
+        .oi-azure-inner { border: 2px solid var(--azure); background: rgba(0,137,214,0.1); color: var(--azure); box-shadow: 0 0 30px rgba(0,137,214,0.3); }
+        
+        .ow-gcp { bottom: 15%; left: 15%; animation: floatUp 7s ease-in-out infinite 2s; }
+        .oi-gcp-inner { border: 2px solid var(--gcp); background: rgba(52,168,83,0.1); color: var(--gcp); box-shadow: 0 0 30px rgba(52,168,83,0.3); }
+        
+        .ow-oracle { bottom: 15%; right: 15%; animation: floatUp 9s ease-in-out infinite 0.5s; }
+        .oi-oracle-inner { border: 2px solid var(--oracle); background: rgba(248,0,0,0.1); color: var(--oracle); box-shadow: 0 0 30px rgba(248,0,0,0.3); }
+        
+        /* Reaction for toggles / simulation */
+        @keyframes intenseGlow {
+            0%, 100% { box-shadow: 0 0 30pxcurrentColor; }
+            50% { box-shadow: 0 0 80px currentColor, inset 0 0 20px currentColor; transform: scale(1.1); }
+        }
+        .orb-reaction .orb-inner { animation: intenseGlow 0.5s ease-in-out 3; }
+        .spin-fast { animation: spinOrbs 2s cubic-bezier(0.68, -0.55, 0.265, 1.55) !important;}
+        @keyframes spinOrbs { 100% { transform: rotate(360deg) scale(0.5); opacity: 0; } }
+
+        /* Sim Lines */
+        #sim-lines {
+            position: absolute; top:0; left:0; width:100%; height:100%; z-index: 1; pointer-events:none; opacity: 0; transition: opacity 0.5s;
+        }
+
+        /* --- Page 3: Simulation Controls --- */
+        .controls-panel {
+            position: absolute;
+            right: 50px;
+            top: 120px;
+            width: 320px;
+            padding: 30px;
+            z-index: 20;
+        }
+        .controls-panel h2 { color: var(--cyan); font-size: 20px; margin-bottom: 25px; border-bottom: 1px solid rgba(0,245,255,0.3); padding-bottom: 10px; }
+        
+        .toggle-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-size: 12px; }
+        
+        /* Neon Toggles */
+        .toggle-label { cursor: pointer; display: flex; align-items: center; }
+        .toggle-checkbox { display: none; }
+        .toggle-track { width: 44px; height: 24px; background: rgba(255,255,255,0.1); border-radius: 12px; position: relative; transition: 0.3s; cursor: pointer; border: 1px solid rgba(255,255,255,0.2); box-shadow: inset 0 0 5px rgba(0,0,0,0.5); }
+        .toggle-track::before { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #ccc; transition: 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55); }
+        .toggle-checkbox:checked + .toggle-track { background: rgba(0, 245, 255, 0.2); border-color: var(--cyan); box-shadow: 0 0 10px rgba(0, 245, 255, 0.5); }
+        .toggle-checkbox:checked + .toggle-track::before { left: 22px; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+
+        .run-sim-btn {
+            width: 100%; margin-top: 20px; padding: 15px;
+            background: rgba(155, 93, 229, 0.2); border: 1px solid var(--violet);
+            color: #fff; font-family: 'Orbitron'; font-weight: bold; letter-spacing: 2px;
+            border-radius: 8px; cursor: pointer; transition: 0.3s; text-shadow: 0 0 5px #fff;
+        }
+        .run-sim-btn:hover { background: var(--violet); box-shadow: 0 0 20px var(--violet); transform: translateY(-3px); }
+
+        /* Sim Modal & Donut Chart */
+        #sim-result-modal {
+            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.8);
+            width: 400px; padding: 30px; text-align: center;
+            z-index: 100; opacity: 0; pointer-events: none; transition: 0.4s;
+        }
+        #sim-result-modal.show { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
+        .donut-container { position: relative; width: 200px; height: 200px; margin: 20px auto; }
+        .donut-chart {
+            width: 100%; height: 100%; border-radius: 50%;
+            background: conic-gradient(var(--aws) 0% 35%, var(--azure) 35% 65%, var(--gcp) 65% 85%, var(--oracle) 85% 100%);
+            box-shadow: 0 0 20px rgba(255,255,255,0.1);
+        }
+        .donut-inner {
+            position: absolute; top: 15%; left: 15%; right: 15%; bottom: 15%;
+            background: var(--bg); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            flex-direction: column; box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+        }
+        .legend { list-style: none; display: flex; justify-content: space-around; font-size: 10px; margin-bottom: 20px; }
+        .legend li { display: flex; align-items: center; gap: 5px; }
+        .legend-color { width: 10px; height: 10px; border-radius: 50%; }
+
+        /* --- Page 4: Metrics --- */
+        #page-metrics { justify-content: flex-start; }
+        .metrics-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px;
+            width: 90%; max-width: 1200px; margin-top: 40px; perspective: 1000px;
+        }
+        .metric-card {
+            padding: 20px; min-height: 180px; position: relative;
+            transform-style: preserve-3d; transition: transform 0.1s ease-out;
+            animation: floatUp 5s ease-in-out infinite; cursor: default;
+        }
+        .metric-card:nth-child(2) { animation-delay: 1s; }
+        .metric-card:nth-child(3) { animation-delay: 2s; }
+        .metric-card:nth-child(4) { animation-delay: 1.5s; }
+        .mc-aws { border-top: 3px solid var(--aws); box-shadow: 0 -5px 20px rgba(255,153,0,0.1); }
+        .mc-azure { border-top: 3px solid var(--azure); box-shadow: 0 -5px 20px rgba(0,137,214,0.1); }
+        .mc-gcp { border-top: 3px solid var(--gcp); box-shadow: 0 -5px 20px rgba(52,168,83,0.1); }
+        .mc-oracle { border-top: 3px solid var(--oracle); box-shadow: 0 -5px 20px rgba(248,0,0,0.1); }
+        
+        .metric-title { font-family: 'Orbitron'; font-size: 16px; margin-bottom: 15px; }
+        .metric-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 12px; }
+        .metric-val { font-weight: bold; font-size: 14px; }
+        
+        .chart-container {
+            width: 90%; max-width: 1200px; height: 350px; margin-top: 40px;
+            padding: 20px; position: relative;
+        }
+        canvas#latency-chart { width: 100%; height: 100%; }
+
+        /* --- Page 5: Network Topology --- */
+        #page-network { position: relative; }
+        .topology-svg { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; }
+        .net-btn-container { position: absolute; bottom: 50px; right: 50px; z-index: 10; }
+        .net-btn { padding: 15px 30px; background: rgba(248,0,0,0.2); border: 1px solid var(--oracle); color: var(--oracle); border-radius: 8px; cursor: pointer; font-family: 'Orbitron'; font-weight: bold; text-transform: uppercase; transition: 0.3s; }
+        .net-btn:hover { background: var(--oracle); color: #fff; box-shadow: 0 0 20px var(--oracle); }
+        .topo-line { stroke-width: 2; fill: none; transition: 0.5s; }
+        .topo-line.dashed { stroke-dasharray: 6 6; }
+        
+        /* Tooltip */
+        #net-tooltip { position: absolute; padding: 10px 15px; pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 100; font-size: 12px; border-color: var(--glass-border); }
+
+        /* --- Page 6: Log Terminal --- */
+        .terminal-wrapper {
+            width: 80%; max-width: 1000px; height: 75vh;
+            display: flex; flex-direction: column;
+            border: 1px solid rgba(0, 245, 255, 0.2);
+            box-shadow: 0 0 30px rgba(0, 245, 255, 0.1);
+        }
+        .term-header {
+            background: rgba(0,0,0,0.6); padding: 15px 20px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .term-title { font-family: 'Orbitron'; color: var(--cyan); display: flex; align-items: center; gap: 10px; }
+        .term-filters button {
+            background: transparent; border: 1px solid #555; color: #aaa;
+            padding: 5px 10px; border-radius: 4px; font-family: 'Space Mono'; font-size: 10px;
+            cursor: pointer; transition: 0.2s; margin-left: 5px;
+        }
+        .term-filters button:hover, .term-filters button.active { border-color: var(--cyan); color: var(--cyan); }
+        .term-body {
+            flex-grow: 1; padding: 20px; overflow-y: auto;
+            background: rgba(0, 0, 0, 0.4);
+            font-size: 13px; line-height: 1.6;
+        }
+        .term-body::-webkit-scrollbar { width: 5px; }
+        .term-body::-webkit-scrollbar-thumb { background: var(--cyan); border-radius: 10px; }
+        .log-line { margin-bottom: 5px; opacity: 0; animation: fadeInLog 0.3s forwards; }
+        @keyframes fadeInLog { to { opacity: 1; } }
+        .log-time { color: #666; margin-right: 15px; }
+        .log-aws { color: var(--aws); } .log-azure { color: var(--azure); } .log-gcp { color: var(--gcp); } .log-oracle { color: var(--oracle); } .log-core { color: var(--cyan); } .log-alert { color: var(--amber); }
+        
+        .dl-btn { background: rgba(0,245,255,0.1); border: 1px solid var(--cyan); color: var(--cyan); padding: 5px 15px; border-radius: 4px; cursor: pointer; font-family: 'Space Mono'; font-size: 10px; transition: 0.3s; }
+        .dl-btn:hover { background: var(--cyan); color: #000; }
+
+        @media (max-width: 800px) {
+            .metrics-grid { grid-template-columns: 1fr 1fr; }
+            .orb-system { transform: scale(0.6); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Global Background Starfield -->
+    <canvas id="starfield"></canvas>
+
+    <!-- Top Navigation -->
+    <nav id="navbar" class="glass">
+        <div class="nav-logo">CLOUDVERSE</div>
+        <div class="nav-links">
+            <a href="#dashboard" class="nav-link" data-target="dashboard">Dashboard</a>
+            <a href="#controls" class="nav-link" data-target="controls">Simulate</a>
+            <a href="#metrics" class="nav-link" data-target="metrics">Metrics</a>
+            <a href="#network" class="nav-link" data-target="network">Network</a>
+            <a href="#log" class="nav-link" data-target="log">Log</a>
+            <span class="live-badge">LIVE</span>
+        </div>
+    </nav>
+
+    <main id="app-container">
+        
+        <!-- PAGE 1: LOGIN -->
+        <section id="page-login" class="page active">
+            <!-- Floating Orbital Icons -->
+            <div class="orbital-icons">
+                <div class="orbital-icon oi-aws">AWS</div>
+                <div class="orbital-icon oi-azure">AZR</div>
+                <div class="orbital-icon oi-gcp">GCP</div>
+                <div class="orbital-icon oi-oracle">ORC</div>
+            </div>
+
+            <div class="login-card glass" id="login-card">
+                <h1 class="login-title">CLOUDVERSE</h1>
+                <p class="login-tagline">Multi-Cloud Simulation Platform</p>
+                <form id="login-form">
+                    <div class="input-group">
+                        <input type="email" placeholder="Commander Email" required value="admin@cloudverse.sys">
+                    </div>
+                    <div class="input-group">
+                        <input type="password" placeholder="Access Sequence" required value="********">
+                    </div>
+                    <button type="submit" class="login-submit">INITIALIZE</button>
+                    <div class="login-links">
+                        <a href="#">Forgot Password?</a>
+                        <a href="#">Create Account</a>
+                    </div>
+                </form>
+            </div>
+        </section>
+
+        <!-- SHARED: ORB SYSTEM (Dashboard & Controls) -->
+        <div id="layer-orbs">
+            <!-- Canvas for Simulation Mesh Lines -->
+            <svg id="sim-lines"></svg>
+
+            <div class="orb-system">
+                <div class="core-nucleus">CORE</div>
+                
+                <div class="orb-wrapper ow-aws" data-provider="aws">
+                    <div class="orb-inner glass oi-aws-inner">
+                        <h3>AWS</h3><p>32 Regions</p>
+                    </div>
+                </div>
+                <div class="orb-wrapper ow-azure" data-provider="azure">
+                    <div class="orb-inner glass oi-azure-inner">
+                        <h3>Azure</h3><p>60+ Regions</p>
+                    </div>
+                </div>
+                <div class="orb-wrapper ow-gcp" data-provider="gcp">
+                    <div class="orb-inner glass oi-gcp-inner">
+                        <h3>GCP</h3><p>40 Regions</p>
+                    </div>
+                </div>
+                <div class="orb-wrapper ow-oracle" data-provider="oracle">
+                    <div class="orb-inner glass oi-oracle-inner">
+                        <h3>Oracle</h3><p>41 Regions</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PAGE 2: DASHBOARD -->
+        <section id="page-dashboard" class="page">
+            <!-- Orbs are injected here via layer-orbs -->
+        </section>
+
+        <!-- PAGE 3: SIMULATION CONTROLS -->
+        <section id="page-controls" class="page">
+            <div class="controls-panel glass">
+                <h2>SIMULATION CONTROLS</h2>
+                
+                <div class="toggle-row">
+                    <span>⚡ Load Balancing</span>
+                    <label class="toggle-container">
+                        <input type="checkbox" class="toggle-checkbox" data-target="aws">
+                        <div class="toggle-track"></div>
+                    </label>
+                </div>
+                <div class="toggle-row">
+                    <span>🔄 Failover Simulation</span>
+                    <label class="toggle-container">
+                        <input type="checkbox" class="toggle-checkbox" data-target="azure">
+                        <div class="toggle-track"></div>
+                    </label>
+                </div>
+                <div class="toggle-row">
+                    <span>📡 Latency Injection</span>
+                    <label class="toggle-container">
+                        <input type="checkbox" class="toggle-checkbox" data-target="oracle">
+                        <div class="toggle-track"></div>
+                    </label>
+                </div>
+                <div class="toggle-row">
+                    <span>💰 Cost Optimization</span>
+                    <label class="toggle-container">
+                        <input type="checkbox" class="toggle-checkbox" data-target="gcp">
+                        <div class="toggle-track"></div>
+                    </label>
+                </div>
+                <div class="toggle-row">
+                    <span>🛡️ DDoS Protection</span>
+                    <label class="toggle-container">
+                        <input type="checkbox" class="toggle-checkbox" data-target="aws">
+                        <div class="toggle-track"></div>
+                    </label>
+                </div>
+                <div class="toggle-row">
+                    <span>🌍 Geo-Routing</span>
+                    <label class="toggle-container">
+                        <input type="checkbox" class="toggle-checkbox" data-target="all">
+                        <div class="toggle-track"></div>
+                    </label>
+                </div>
+
+                <button class="run-sim-btn" id="run-sim-btn">RUN SIMULATION</button>
+            </div>
+
+            <!-- Result Modal -->
+            <div id="sim-result-modal" class="glass">
+                <h3 style="color:var(--cyan); margin-bottom:10px; font-family:'Orbitron';">SIMULATION COMPLETE</h3>
+                <p style="font-size:12px; color:#aaa;">Global Traffic Distribution</p>
+                <div class="donut-container">
+                    <div class="donut-chart"></div>
+                    <div class="donut-inner">
+                        <span style="font-family:'Orbitron'; font-size:24px; color:var(--cyan);">100%</span>
+                        <span style="font-size:10px; color:#888;">Optimized</span>
+                    </div>
+                </div>
+                <ul class="legend">
+                    <li><div class="legend-color" style="background:var(--aws)"></div>AWS 35%</li>
+                    <li><div class="legend-color" style="background:var(--azure)"></div>Azure 30%</li>
+                    <li><div class="legend-color" style="background:var(--gcp)"></div>GCP 20%</li>
+                    <li><div class="legend-color" style="background:var(--oracle)"></div>Oracle 15%</li>
+                </ul>
+                <button class="run-sim-btn" style="margin-top:0; padding:10px;" onclick="closeSimModal()">ACKNOWLEDGE</button>
+            </div>
+        </section>
+
+        <!-- PAGE 4: METRICS -->
+        <section id="page-metrics" class="page">
+            <div class="metrics-grid">
+                <!-- AWS Card -->
+                <div class="metric-card glass mc-aws">
+                    <div class="metric-title" style="color: var(--aws)">AWS</div>
+                    <div class="metric-row"><span>Uptime</span><span class="metric-val" id="m-up-aws">0.0%</span></div>
+                    <div class="metric-row"><span>Avg Latency</span><span class="metric-val" id="m-lat-aws">0 ms</span></div>
+                    <div class="metric-row"><span>Cost/hr</span><span class="metric-val" id="m-cost-aws">$0.00</span></div>
+                    <div class="metric-row"><span>Active Nodes</span><span class="metric-val" id="m-node-aws">0</span></div>
+                </div>
+                <!-- Azure Card -->
+                <div class="metric-card glass mc-azure">
+                    <div class="metric-title" style="color: var(--azure)">Azure</div>
+                    <div class="metric-row"><span>Uptime</span><span class="metric-val" id="m-up-azure">0.0%</span></div>
+                    <div class="metric-row"><span>Avg Latency</span><span class="metric-val" id="m-lat-azure">0 ms</span></div>
+                    <div class="metric-row"><span>Cost/hr</span><span class="metric-val" id="m-cost-azure">$0.00</span></div>
+                    <div class="metric-row"><span>Active Nodes</span><span class="metric-val" id="m-node-azure">0</span></div>
+                </div>
+                <!-- GCP Card -->
+                <div class="metric-card glass mc-gcp">
+                    <div class="metric-title" style="color: var(--gcp)">GCP</div>
+                    <div class="metric-row"><span>Uptime</span><span class="metric-val" id="m-up-gcp">0.0%</span></div>
+                    <div class="metric-row"><span>Avg Latency</span><span class="metric-val" id="m-lat-gcp">0 ms</span></div>
+                    <div class="metric-row"><span>Cost/hr</span><span class="metric-val" id="m-cost-gcp">$0.00</span></div>
+                    <div class="metric-row"><span>Active Nodes</span><span class="metric-val" id="m-node-gcp">0</span></div>
+                </div>
+                <!-- Oracle Card -->
+                <div class="metric-card glass mc-oracle">
+                    <div class="metric-title" style="color: var(--oracle)">Oracle</div>
+                    <div class="metric-row"><span>Uptime</span><span class="metric-val" id="m-up-oracle">0.0%</span></div>
+                    <div class="metric-row"><span>Avg Latency</span><span class="metric-val" id="m-lat-oracle">0 ms</span></div>
+                    <div class="metric-row"><span>Cost/hr</span><span class="metric-val" id="m-cost-oracle">$0.00</span></div>
+                    <div class="metric-row"><span>Active Nodes</span><span class="metric-val" id="m-node-oracle">0</span></div>
+                </div>
+            </div>
+            
+            <div class="chart-container glass">
+                <h4 style="position:absolute; top:20px; left:20px; font-family:'Space Mono'; color:#aaa; font-size:12px;">Real-Time Latency Topology</h4>
+                <canvas id="latency-chart"></canvas>
+            </div>
+        </section>
+
+        <!-- PAGE 5: NETWORK TOPOLOGY -->
+        <section id="page-network" class="page">
+            <svg class="topology-svg" id="topo-svg" preserveAspectRatio="xMidYMid meet"></svg>
+            <div id="net-tooltip" class="glass"></div>
+            <div class="net-btn-container">
+                <button class="net-btn glass" id="btn-fail">SIMULATE FAILURE</button>
+            </div>
+        </section>
+
+        <!-- PAGE 6: MISSION LOG -->
+        <section id="page-log" class="page">
+            <div class="terminal-wrapper glass">
+                <div class="term-header">
+                    <div class="term-title"><span>>_</span> <span>MISSION LOG</span></div>
+                    <div class="term-filters">
+                        <button class="active" data-filter="all">ALL</button>
+                        <button data-filter="aws">AWS</button>
+                        <button data-filter="azure">AZURE</button>
+                        <button data-filter="gcp">GCP</button>
+                        <button data-filter="oracle">ORACLE</button>
+                        <button data-filter="alert">ALERTS</button>
+                    </div>
+                    <button class="dl-btn" id="btn-download">Download Log</button>
+                </div>
+                <div class="term-body" id="log-feed">
+                    <!-- Logs injected via JS -->
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // --- 1. Starfield Background ---
+        const canvas = document.getElementById('starfield');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            initStars();
+        }
+        function initStars() {
+            stars = [];
+            const count = Math.floor((canvas.width * canvas.height) / 8000);
+            for(let i=0; i<count; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    s: Math.random() * 2 + 0.5,
+                    v: Math.random() * 0.8 + 0.2
+                });
+            }
+        }
+        function drawStars() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#ffffff';
+            stars.forEach(star => {
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.s, 0, Math.PI*2);
+                ctx.fill();
+                star.y -= star.v; // Inverted gravity
+                if (star.y < 0) star.y = canvas.height;
+            });
+            requestAnimationFrame(drawStars);
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+        drawStars();
+
+
+        // --- 2. Navigation System ---
+        const pages = document.querySelectorAll('.page');
+        const navLinks = document.querySelectorAll('.nav-link');
+        const layerOrbs = document.getElementById('layer-orbs');
+        const navbar = document.getElementById('navbar');
+        let currentPage = 'login';
+
+        function navigateTo(targetId) {
+            if(currentPage === targetId) return;
+
+            // Handle leaving current
+            const currentEl = document.getElementById(`page-${currentPage}`);
+            if(currentEl) {
+                currentEl.classList.remove('active');
+                currentEl.classList.add('fly-up');
+            }
+
+            // Clean active links
+            navLinks.forEach(l => l.classList.remove('current'));
+            const newLink = document.querySelector(`.nav-link[data-target="${targetId}"]`);
+            if(newLink) newLink.classList.add('current');
+
+            setTimeout(() => {
+                if(currentEl) currentEl.classList.remove('fly-up');
+                
+                // Show new page (falls in from top because it inherently has translateY(-100vh) without .active)
+                const targetEl = document.getElementById(`page-${targetId}`);
+                targetEl.classList.add('active');
+                
+                // Show/hide orbs globally
+                if(targetId === 'dashboard' || targetId === 'controls') {
+                    layerOrbs.classList.add('active');
+                } else {
+                    layerOrbs.classList.remove('active');
+                }
+
+                // Show nav globally if not login
+                if(targetId !== 'login') {
+                    navbar.classList.add('visible');
+                }
+
+                currentPage = targetId;
+
+                // Specific initializations
+                if(targetId === 'network' && !netDrawn) buildNetwork();
+
+            }, 600);
+        }
+
+        navLinks.forEach(link => {
+            link.addEventListener('click', (e) => {
+                e.preventDefault();
+                navigateTo(link.dataset.target);
+            });
+        });
+
+        // Login Handler
+        document.getElementById('login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const card = document.getElementById('login-card');
+            // Acceleration animation upward
+            card.style.transition = 'transform 0.6s cubic-bezier(0.8, -0.5, 0.2, 1.5)';
+            card.style.transform = 'translateY(-150vh) scale(0.8)';
+            
+            setTimeout(() => {
+                card.style.display = 'none';
+                navigateTo('dashboard');
+            }, 600);
+        });
+
+
+        // --- 3. Dashboard Orbs Logic ---
+        // Magnetic repulsion
+        document.addEventListener('mousemove', (e) => {
+            if(currentPage !== 'dashboard' && currentPage !== 'controls') return;
+            
+            document.querySelectorAll('.orb-inner').forEach(orb => {
+                const rect = orb.getBoundingClientRect();
+                const ox = rect.left + rect.width/2;
+                const oy = rect.top + rect.height/2;
+                const dist = Math.hypot(e.clientX - ox, e.clientY - oy);
+                
+                if(dist < 200) {
+                    const angle = Math.atan2(oy - e.clientY, ox - e.clientX);
+                    const push = (200 - dist) * 0.2;
+                    orb.style.transform = `translate(${Math.cos(angle) * push}px, ${Math.sin(angle) * push}px) scale(1.15)`;
+                } else {
+                    orb.style.transform = `translate(0px, 0px) scale(1)`;
+                }
+            });
+        });
+
+
+        // --- 4. Controls Logic ---
+        document.querySelectorAll('.toggle-checkbox').forEach(toggle => {
+            toggle.addEventListener('change', (e) => {
+                const targetId = e.target.dataset.target;
+                if(targetId === 'all') {
+                    document.querySelectorAll('.orb-wrapper').forEach(w => toggleReaction(w));
+                } else {
+                    const wrapper = document.querySelector(`.ow-${targetId}`);
+                    if(wrapper) toggleReaction(wrapper);
+                }
+            });
+        });
+
+        function toggleReaction(wrapper) {
+            wrapper.classList.add('orb-reaction');
+            setTimeout(() => wrapper.classList.remove('orb-reaction'), 1500);
+        }
+
+        document.getElementById('run-sim-btn').addEventListener('click', () => {
+            // Spin all orbs
+            const orbs = document.querySelectorAll('.orb-wrapper');
+            orbs.forEach(w => w.classList.add('spin-fast'));
+            
+            // Draw mesh lines
+            const svgGroup = document.getElementById('sim-lines');
+            const svgWidth = document.getElementById('layer-orbs').clientWidth;
+            const svgHeight = document.getElementById('layer-orbs').clientHeight;
+            svgGroup.setAttribute('viewBox', `0 0 ${svgWidth} ${svgHeight}`);
+            
+            const cx = svgWidth / 2; const cy = svgHeight / 2;
+            const pts = [
+                {x: cx - 180, y: cy - 180}, {x: cx + 180, y: cy - 180},
+                {x: cx - 180, y: cy + 180}, {x: cx + 180, y: cy + 180}
+            ];
+            
+            svgGroup.innerHTML = '';
+            pts.forEach(p => {
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', cx); line.setAttribute('y1', cy);
+                line.setAttribute('x2', p.x); line.setAttribute('y2', p.y);
+                line.setAttribute('stroke', 'var(--cyan)');
+                line.setAttribute('stroke-width', '2');
+                line.setAttribute('stroke-dasharray', '5,5');
+                svgGroup.appendChild(line);
+            });
+            svgGroup.style.opacity = '1';
+
+            setTimeout(() => {
+                orbs.forEach(w => w.classList.remove('spin-fast'));
+                svgGroup.style.opacity = '0';
+                document.getElementById('sim-result-modal').classList.add('show');
+            }, 2000);
+        });
+
+        window.closeSimModal = function() {
+            document.getElementById('sim-result-modal').classList.remove('show');
+        }
+
+
+        // --- 5. Metrics Logic ---
+        // 3D Tilt Effect
+        document.querySelectorAll('.metric-card').forEach(card => {
+            card.addEventListener('mousemove', e => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left - rect.width / 2;
+                const y = e.clientY - rect.top - rect.height / 2;
+                // invert axes for perspective
+                card.style.transform = `perspective(800px) rotateX(${-y / 15}deg) rotateY(${x / 15}deg) scale3d(1.02, 1.02, 1.02)`;
+                card.style.zIndex = '10';
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = `perspective(800px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
+                card.style.zIndex = '1';
+            });
+        });
+
+        // Count Up Logic
+        const counts = { aws: 0, azure: 0, gcp: 0, oracle: 0 };
+        function updateMetrics() {
+            if(currentPage !== 'metrics') return;
+            const providers = ['aws', 'azure', 'gcp', 'oracle'];
+            providers.forEach(p => {
+                // Uptime
+                if(counts[p] < 99.9) counts[p] += 0.5;
+                if(counts[p] >= 99.9) counts[p] = 99.9;
+                document.getElementById(`m-up-${p}`).innerText = counts[p].toFixed(2) + '%';
+                
+                // Randomize others
+                document.getElementById(`m-lat-${p}`).innerText = Math.floor(Math.random()*15 + 20) + ' ms';
+                document.getElementById(`m-cost-${p}`).innerText = '$' + (Math.random()*2 + 3).toFixed(2);
+                document.getElementById(`m-node-${p}`).innerText = Math.floor(Math.random()*100 + 400);
+            });
+            drawLatencyChart();
+        }
+        setInterval(updateMetrics, 1000);
+
+        // Latency Area Chart
+        const latCanvas = document.getElementById('latency-chart');
+        const lctx = latCanvas.getContext('2d');
+        const latHistory = { aws: [], azure: [], gcp: [], oracle: [] };
+        const MAX_PTS = 30;
+        
+        function resizeLatCanvas() {
+            const rect = latCanvas.parentElement.getBoundingClientRect();
+            latCanvas.width = rect.width - 40;
+            latCanvas.height = rect.height - 40;
+        }
+        window.addEventListener('resize', resizeLatCanvas);
+
+        function drawLatencyChart() {
+            if(latCanvas.width === 300) resizeLatCanvas(); // uninitialized
+            const w = latCanvas.width;
+            const h = latCanvas.height;
+            lctx.clearRect(0,0,w,h);
+            
+            const colors = { aws: '#ff9900', azure: '#0089d6', gcp: '#34a853', oracle: '#f80000' };
+            const pKeys = Object.keys(colors);
+
+            pKeys.forEach(p => {
+                latHistory[p].push(Math.random() * 40 + 20);
+                if(latHistory[p].length > MAX_PTS) latHistory[p].shift();
+                
+                if(latHistory[p].length < 2) return;
+
+                lctx.beginPath();
+                lctx.moveTo(0, h);
+                const step = w / (MAX_PTS - 1);
+                
+                latHistory[p].forEach((val, i) => {
+                    const x = i * step;
+                    const y = h - (val / 100 * h) - 10;
+                    lctx.lineTo(x, y);
+                });
+                
+                lctx.lineTo(w, h);
+                lctx.closePath();
+                
+                lctx.fillStyle = colors[p] + '22'; // 22 alpha hex
+                lctx.fill();
+                
+                lctx.beginPath();
+                latHistory[p].forEach((val, i) => {
+                    const x = i * step;
+                    const y = h - (val / 100 * h) - 10;
+                    if(i===0) lctx.moveTo(x,y); else lctx.lineTo(x,y);
+                });
+                lctx.strokeStyle = colors[p];
+                lctx.lineWidth = 2;
+                lctx.stroke();
+            });
+        }
+
+
+        // --- 6. Network Topology Logic ---
+        let netDrawn = false;
+        function buildNetwork() {
+            const svg = document.getElementById('topo-svg');
+            const w = document.getElementById('page-network').clientWidth;
+            const h = document.getElementById('page-network').clientHeight;
+            svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+            svg.innerHTML = ''; // reset
+
+            const cx = w/2, cy = h/2;
+            const nodes = [
+                { id: 'aws', x: w*0.2, y: h*0.2, color: 'var(--aws)' },
+                { id: 'azure', x: w*0.8, y: h*0.2, color: 'var(--azure)' },
+                { id: 'gcp', x: w*0.8, y: h*0.8, color: 'var(--gcp)' },
+                { id: 'oracle', x: w*0.2, y: h*0.8, color: 'var(--oracle)' }
+            ];
+
+            // Draw Paths & Packets
+            nodes.forEach(n => {
+                // Path
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('id', `path-${n.id}`);
+                path.setAttribute('d', `M ${n.x} ${n.y} L ${cx} ${cy}`);
+                path.setAttribute('class', 'topo-line dashed');
+                path.setAttribute('stroke', n.color);
+                
+                // Tooltip events via wrapper line for thickness
+                const hitLine = path.cloneNode();
+                hitLine.setAttribute('stroke-width', '20');
+                hitLine.setAttribute('stroke', 'transparent');
+                hitLine.style.cursor = 'pointer';
+                
+                hitLine.onmousemove = (e) => {
+                    const tt = document.getElementById('net-tooltip');
+                    tt.style.opacity = '1';
+                    tt.style.left = e.clientX + 15 + 'px';
+                    tt.style.top = e.clientY + 15 + 'px';
+                    tt.innerHTML = `<strong>${n.id.toUpperCase()} ↔ CORE</strong><br>Traffic: ${(Math.random()*5+1).toFixed(1)} Gbps<br>Lat: ${Math.floor(Math.random()*15+5)}ms`;
+                };
+                hitLine.onmouseleave = () => document.getElementById('net-tooltip').style.opacity = '0';
+
+                svg.appendChild(path);
+                svg.appendChild(hitLine);
+
+                // Packets
+                for(let i=0; i<3; i++) {
+                    const pkt = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                    pkt.setAttribute('r', '3');
+                    pkt.setAttribute('fill', '#fff');
+                    pkt.setAttribute('class', `pkt pkt-${n.id}`);
+                    
+                    const anim = document.createElementNS('http://www.w3.org/2000/svg', 'animateMotion');
+                    anim.setAttribute('dur', (Math.random()*1 + 1.5).toFixed(2) + 's');
+                    anim.setAttribute('repeatCount', 'indefinite');
+                    anim.setAttribute('begin', `${(i * 0.5).toFixed(2)}s`);
+                    
+                    const mpath = document.createElementNS('http://www.w3.org/2000/svg', 'mpath');
+                    mpath.setAttribute('href', `#path-${n.id}`);
+                    
+                    anim.appendChild(mpath);
+                    pkt.appendChild(anim);
+                    svg.appendChild(pkt);
+                }
+            });
+
+            // Draw Nodes
+            nodes.forEach(n => drawNetworkNode(svg, n.x, n.y, n.color, n.id.toUpperCase(), n.id));
+            // Center Router
+            drawNetworkNode(svg, cx, cy, 'var(--cyan)', 'CORE', 'core');
+
+            netDrawn = true;
+        }
+
+        function drawNetworkNode(svg, x, y, color, label, id) {
+            const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            
+            const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+            circle.setAttribute('cx', x); circle.setAttribute('cy', y);
+            circle.setAttribute('r', id==='core' ? '40' : '30');
+            circle.setAttribute('fill', 'rgba(4,5,10,0.8)');
+            circle.setAttribute('stroke', color);
+            circle.setAttribute('stroke-width', '3');
+            circle.setAttribute('id', `node-c-${id}`);
+            
+            const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            text.setAttribute('x', x); text.setAttribute('y', y+5);
+            text.setAttribute('fill', color);
+            text.setAttribute('text-anchor', 'middle');
+            text.setAttribute('font-family', 'Orbitron');
+            text.setAttribute('font-size', id==='core' ? '14' : '12');
+            text.textContent = label;
+
+            g.appendChild(circle);
+            g.appendChild(text);
+            svg.appendChild(g);
+        }
+
+        document.getElementById('btn-fail').addEventListener('click', () => {
+            if(!netDrawn) return;
+            const nodes = ['aws', 'azure', 'gcp', 'oracle'];
+            const broken = nodes[Math.floor(Math.random() * nodes.length)];
+            
+            // Visual Break
+            const path = document.getElementById(`path-${broken}`);
+            const node = document.getElementById(`node-c-${broken}`);
+            
+            path.setAttribute('stroke', 'var(--oracle)'); // Red
+            path.removeAttribute('stroke-dasharray');
+            path.style.opacity = '0.3';
+            
+            node.setAttribute('stroke', 'var(--oracle)');
+            node.nextElementSibling.setAttribute('fill', 'var(--oracle)');
+            
+            // Remove packets visually
+            document.querySelectorAll(`.pkt-${broken}`).forEach(p => p.style.display = 'none');
+            
+            // Speed up others
+            nodes.filter(n => n !== broken).forEach(n => {
+                document.querySelectorAll(`.pkt-${n} animateMotion`).forEach(anim => {
+                    anim.setAttribute('dur', '0.6s');
+                });
+            });
+
+            // Log it
+            addCustomLog(`[${broken.toUpperCase()}] 🛑 CRITICAL FAILURE DETECTED. Connections dropped. Traffic rerouted.`, 'alert');
+            
+            setTimeout(() => {
+                // Auto restore
+                path.setAttribute('stroke', `var(--${broken})`);
+                path.setAttribute('class', 'topo-line dashed');
+                path.style.opacity = '1';
+                node.setAttribute('stroke', `var(--${broken})`);
+                node.nextElementSibling.setAttribute('fill', `var(--${broken})`);
+                document.querySelectorAll(`.pkt-${broken}`).forEach(p => p.style.display = 'block');
+                addCustomLog(`[${broken.toUpperCase()}] ✅ Connectivity Restored. System nominal.`, broken);
+            }, 6000);
+        });
+
+
+        // --- 7. Mission Log Logic ---
+        const feed = document.getElementById('log-feed');
+        const templates = [
+            { t: "[AWS-us-east-1] ✅ Replica synchronized successfully", p: "aws" },
+            { t: "[Azure-westus2] 🔄 Auto-scaling: +2 nodes provisioned", p: "azure" },
+            { t: "[GCP-asia-south] ⚠️ Warning: Latency variance detected (+40ms)", p: "alert" },
+            { t: "[Oracle-ap] 💰 Cost optimizer invoked: Instance downsized", p: "oracle" },
+            { t: "[CORE] 🌍 Global DNS routing updated mapping tables", p: "core" },
+            { t: "[AWS-eu-central] 🛡️ DDoS mitigation protocol initiated (Level 1)", p: "alert" },
+            { t: "[GCP-us-west1] 📦 Cold storage backup completed (4.2TB)", p: "gcp" }
+        ];
+
+        function addLog() {
+            const entry = templates[Math.floor(Math.random() * templates.length)];
+            addCustomLog(entry.t, entry.p);
+        }
+
+        function addCustomLog(text, type) {
+            const div = document.createElement('div');
+            div.className = 'log-line';
+            div.dataset.type = type;
+            
+            const time = new Date().toISOString().split('T')[1].slice(0,12); // HH:MM:SS.mmm
+            
+            div.innerHTML = `<span class="log-time">[${time}]</span> <span class="log-${type}">${text}</span>`;
+            feed.appendChild(div);
+            
+            // Limit size
+            if(feed.children.length > 50) feed.removeChild(feed.firstChild);
+            
+            // Auto scroll
+            feed.scrollTop = feed.scrollHeight;
+            
+            applyFilter();
+        }
+
+        setInterval(addLog, 2500);
+
+        // Filters
+        let currentFilter = 'all';
+        document.querySelectorAll('.term-filters button').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                document.querySelectorAll('.term-filters button').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                currentFilter = e.target.dataset.filter;
+                applyFilter();
+            });
+        });
+
+        function applyFilter() {
+            document.querySelectorAll('.log-line').forEach(line => {
+                if(currentFilter === 'all' || line.dataset.type === currentFilter) {
+                    line.style.display = 'block';
+                } else {
+                    line.style.display = 'none';
+                }
+            });
+        }
+
+        // Download
+        document.getElementById('btn-download').addEventListener('click', () => {
+            let text = "=== CLOUDVERSE MISSION LOGS ===\n\n";
+            document.querySelectorAll('.log-line').forEach(line => {
+                text += line.textContent + '\n';
+            });
+            const blob = new Blob([text], {type: 'text/plain'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'cloudverse_logs.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+    </script>
+</body>
+</html>
